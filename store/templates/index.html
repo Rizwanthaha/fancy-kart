@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% load cart %}
+{% load custom_filter %}
+
+<style>
+    /* Main layout container */
+    .store-wrapper {
+        display: flex;
+        min-height: calc(100vh - 70px);
+    }
+
+    /* Sidebar - Absolute Left Corner */
+    .absolute-sidebar {
+        width: 280px;
+        background-color: #8f94fb;
+        color: white;
+        position: sticky;
+        top: 65px;
+        height: calc(100vh - 65px);
+        display: flex;
+        flex-direction: column;
+        padding: 30px 0;
+        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .sidebar-header {
+        font-size: 0.7rem;
+        font-weight: 800;
+        color: rgba(255, 255, 255, 0.6);
+        text-transform: uppercase;
+        padding: 0 25px 15px;
+        letter-spacing: 1.5px;
+    }
+
+    .side-link {
+        display: flex;
+        align-items: center;
+        padding: 14px 25px;
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none !important;
+        font-weight: 500;
+        transition: 0.2s;
+    }
+
+    .side-link i { width: 25px; margin-right: 12px; font-size: 1.1rem; }
+    .side-link:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+
+    .side-active {
+        background: white !important;
+        color: #4e54c8 !important;
+        border-radius: 12px 0 0 12px;
+        margin-left: 15px;
+    }
+
+    /* Search Bar Area */
+    .search-container {
+        background: white;
+        padding: 20px 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+        margin-bottom: 30px;
+    }
+
+    .search-box {
+        background: #f1f5f9;
+        border-radius: 12px;
+        padding: 5px 15px;
+        display: flex;
+        align-items: center;
+        border: 1px solid #e2e8f0;
+    }
+
+    .search-input {
+        border: none;
+        background: transparent;
+        padding: 10px;
+        width: 100%;
+        outline: none;
+    }
+
+    .search-btn {
+        background: #8f94fb;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    /* Product Grid Feed */
+    .product-feed {
+        flex: 1;
+        padding: 35px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .product-card {
+        border: none;
+        border-radius: 20px;
+        background: white;
+        transition: 0.3s;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.02);
+    }
+
+    .product-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08); }
+
+    .img-box { height: 180px; padding: 20px; display: flex; align-items: center; justify-content: center; }
+    .img-box img { max-height: 100%; max-width: 100%; object-fit: contain; }
+
+    .btn-add {
+        background: #22c55e;
+        color: white;
+        border: none;
+        padding: 10px;
+        border-radius: 10px;
+        font-weight: 700;
+        width: 100%;
+    }
+
+    /* Footer Styling */
+    .main-footer {
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 40px 0 20px 0;
+        margin-top: auto; /* Keeps footer at bottom */
+    }
+
+    .footer-content {
+        display: flex;
+        justify-content: space-around;
+        flex-wrap: wrap;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .footer-section {
+        margin-bottom: 20px;
+        min-width: 200px;
+    }
+
+    .footer-section h5 {
+        color: #4e54c8;
+        font-weight: 700;
+        margin-bottom: 15px;
+        font-size: 1.1rem;
+    }
+
+    .footer-section p, .footer-section a {
+        color: #64748b;
+        text-decoration: none;
+        font-size: 0.9rem;
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .social-icons {
+        display: flex;
+        gap: 15px;
+        margin-top: 10px;
+    }
+
+    .social-icons a {
+        font-size: 1.5rem;
+        transition: 0.3s;
+    }
+
+    .icon-instagram { color: #E4405F; }
+    .icon-whatsapp { color: #25D366; }
+    .icon-youtube { color: #FF0000; }
+
+    .footer-bottom {
+        text-align: center;
+        padding-top: 20px;
+        border-top: 1px solid #f1f5f9;
+        margin-top: 20px;
+        color: #94a3b8;
+        font-size: 0.85rem;
+    }
+
+    @media (max-width: 991px) { .absolute-sidebar { display: none; } }
+</style>
+
+<div class="store-wrapper">
+    <aside class="absolute-sidebar">
+        <div class="sidebar-header">Store Categories</div>
+        <a href="/" class="side-link {% if not request.GET.category %}side-active{% endif %}">
+            <i class="fas fa-th-large"></i> All Items
+        </a>
+        {% for category in categories %}
+        <a href="/?category={{category.id}}" 
+           class="side-link {% if request.GET.category == category.id|stringformat:'i' %}side-active{% endif %}">
+            <i class="fas fa-tag"></i> {{category.name}}
+        </a>
+        {% endfor %}
+    </aside>
+
+    <main class="product-feed">
+        <div id="content-wrapper" style="display: flex; flex-direction: column; min-height: 100%;">
+            
+            <div class="search-container">
+                <form action="/" method="GET">
+                    <div class="search-box">
+                        <i class="fas fa-search text-muted"></i>
+                        <input type="text" name="search" class="search-input" 
+                               placeholder="Search for toys, stationary, or tailoring items..." 
+                               value="{{ request.GET.search }}">
+                        <button type="submit" class="search-btn">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="row">
+                {% for product in products %}
+                <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+                    <div class="card product-card h-100" id="{{product.id}}">
+                        <div class="img-box">
+                            <img src="{{product.image.url}}" alt="{{product.name}}">
+                        </div>
+                        <div class="card-body text-center p-3 d-flex flex-column">
+                            <p class="font-weight-bold text-dark text-truncate">{{product.name}}</p>
+                            <p class="text-primary font-weight-bold">{{product.price|currency}}</p>
+                            
+                            <div class="mt-auto">
+                                {% if product|is_in_cart:request.session.cart %}
+                                    <div class="d-flex align-items-center justify-content-between bg-light rounded-pill p-1">
+                                        <form action="/#{{product.id}}" method="post">
+                                            {% csrf_token %}
+                                            <input hidden name="product" value="{{product.id}}">
+                                            <input hidden name="remove" value="True">
+                                            <button type="submit" class="btn btn-sm btn-white rounded-circle">-</button>
+                                        </form>
+                                        <span class="font-weight-bold">{{product|cart_quantity:request.session.cart}}</span>
+                                        <form action="/#{{product.id}}" method="post">
+                                            {% csrf_token %}
+                                            <input hidden name="product" value="{{product.id}}">
+                                            <button type="submit" class="btn btn-sm btn-white rounded-circle">+</button>
+                                        </form>
+                                    </div>
+                                {% else %}
+                                    <form action="/#{{product.id}}" method="POST">
+                                        {% csrf_token %}
+                                        <input hidden name="product" value="{{product.id}}">
+                                        <button type="submit" class="btn-add">Add to Cart</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <footer class="main-footer">
+                <div class="footer-content">
+                    <div class="footer-section">
+                        <h5>FancyKart</h5>
+                        <p>Your one-stop shop for all things fancy. Quality products delivered to your doorstep.</p>
+                    </div>
+
+                    <div class="footer-section">
+                        <h5>Quick Links</h5>
+                        <a href="/store">Store</a>
+                        <a href="/cart">Your Cart</a>
+                        <a href="/orders">Track Orders</a>
+                    </div>
+
+                    <div class="footer-section">
+                        <h5>Connect With Us</h5>
+                        <div class="social-icons">
+                            <a href="https://www.instagram.com/fancy_store.4?igsh=NnI4b3lldDY1MHJl" target="_blank" class="icon-instagram"><i class="fab fa-instagram"></i></a>
+                            <a href="https://wa.me/918428146129" target="_blank" class="icon-whatsapp"><i class="fab fa-whatsapp"></i></a>
+                            <a href="https://youtube.com/@mohammedrizwan-v8o?si=uc3MifB0w0GS-iSc" target="_blank" class="icon-youtube"><i class="fab fa-youtube"></i></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    &copy; 2026 FancyKart Online Store. All Rights Reserved.
+                </div>
+            </footer>
+        </div>
+    </main>
+</div>
+
+{% endblock %}

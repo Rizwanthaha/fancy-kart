@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% load cart %}
+{% load custom_filter %}
+
+<style>
+
+/* Page spacing */
+.orders-container{
+    margin-top:40px;
+}
+
+/* Card layout */
+.orders-card{
+    background:white;
+    border-radius:15px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.1);
+    padding:30px;
+}
+
+/* Title */
+.orders-title{
+    font-size:28px;
+    font-weight:600;
+    background:linear-gradient(45deg,#4e54c8,#8f94fb);
+    color:white;
+    padding:10px 25px;
+    border-radius:40px;
+    display:inline-block;
+}
+
+/* Table header */
+.table thead{
+    background:#4e54c8;
+    color:white;
+}
+
+/* Table hover */
+.table tbody tr:hover{
+    background:#f3f4ff;
+    transition:0.3s;
+}
+
+/* Product image */
+.product-img{
+    height:70px;
+    width:70px;
+    object-fit:cover;
+    border-radius:10px;
+    box-shadow:0 3px 10px rgba(0,0,0,0.2);
+}
+
+/* Status badges */
+.status-complete{
+    background:#28a745;
+    color:white;
+    padding:6px 10px;
+    border-radius:15px;
+}
+
+.status-pending{
+    background:#ffc107;
+    color:black;
+    padding:6px 10px;
+    border-radius:15px;
+}
+
+</style>
+
+
+<div class="container orders-container">
+
+<div class="orders-card">
+
+<p class="orders-title">📦 My Orders</p>
+
+<hr>
+
+<table class="table table-hover">
+
+<thead>
+
+<tr>
+<th>Sno.</th>
+<th>Image</th>
+<th>Product</th>
+<th>Date</th>
+<th>Price</th>
+<th>Quantity</th>
+<th>Total</th>
+<th>Status</th>
+</tr>
+
+</thead>
+
+
+<tbody>
+
+{% for order in orders %}
+
+<tr>
+
+<td>{{forloop.counter}}</td>
+
+<td>
+<img class="product-img" src="{{order.product.image.url}}">
+</td>
+
+<td>{{order.product.name}}</td>
+
+<td>{{order.date}}</td>
+
+<td>{{order.price|currency}}</td>
+
+<td>{{order.quantity}}</td>
+
+<td>{{order.quantity|multiply:order.price|currency}}</td>
+
+{% if order.status %}
+
+<td>
+<span class="status-complete">Completed</span>
+</td>
+
+{% else %}
+
+<td>
+<span class="status-pending">Pending</span>
+</td>
+
+{% endif %}
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+{% endblock %}

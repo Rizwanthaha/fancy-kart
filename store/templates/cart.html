@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% load cart %}
+{% load custom_filter %}
+
+<style>
+    .cart-container { margin-top: 40px; }
+    .cart-card {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        padding: 30px;
+    }
+    .cart-title {
+        font-size: 28px;
+        font-weight: 600;
+        background: linear-gradient(45deg,#4e54c8,#8f94fb);
+        color: white;
+        padding: 10px 25px;
+        border-radius: 50px;
+        display: inline-block;
+    }
+    .table thead { background: #4e54c8; color: white; }
+    .table tbody tr:hover { background: #f3f4ff; transition: 0.3s; }
+    .product-img {
+        height: 70px; width: 70px;
+        object-fit: cover; border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    }
+    .total-row { font-size: 18px; font-weight: 600; }
+
+    /* Quantity Controls */
+    .qty-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid #4e54c8;
+        background: white;
+        color: #4e54c8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        transition: 0.2s;
+        padding: 0;
+    }
+    .qty-btn:hover { background: #4e54c8; color: white; }
+    .qty-display {
+        font-weight: 600;
+        margin: 0 12px;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    /* Remove Button */
+    .btn-remove {
+        color: #dc3545;
+        border: 1px solid #dc3545;
+        border-radius: 20px;
+        padding: 5px 15px;
+        transition: 0.3s;
+        background: transparent;
+    }
+    .btn-remove:hover {
+        background: #dc3545;
+        color: white;
+    }
+
+    .checkout-btn {
+        background: linear-gradient(45deg,#28a745,#5cd65c);
+        color: white; border: none;
+        padding: 10px 20px; border-radius: 30px;
+        transition: 0.3s;
+    }
+    .checkout-btn:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    .modal-header { background: linear-gradient(45deg,#4e54c8,#8f94fb); color: white; }
+    .modal-content { border-radius: 15px; border: none; }
+    .submit-btn { background: #4e54c8; color: white; border-radius: 25px; padding: 10px; border: none; }
+    .submit-btn:hover { background: #3d41a3; }
+    
+    /* New Select Styling */
+    .form-control { border-radius: 10px; }
+</style>
+
+<div class="container cart-container">
+    <div class="cart-card">
+        <p class="cart-title">🛒 My Cart</p>
+        <hr>
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Sno.</th>
+                    <th>Image</th>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Total</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>{{forloop.counter}}</td>
+                    <td><img class="product-img" src="{{product.image.url}}"></td>
+                    <td>{{product.name}}</td>
+                    <td>{{product.price|currency}}</td>
+                    
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <form action="{% url 'cart' %}" method="POST">
+                                {% csrf_token %}
+                                <input hidden type="text" name="product" value="{{product.id}}">
+                                <input hidden type="checkbox" name="remove" checked>
+                                <button type="submit" class="qty-btn">-</button>
+                            </form>
+
+                            <span class="qty-display">{{product|cart_quantity:request.session.cart}}</span>
+
+                            <form action="{% url 'cart' %}" method="POST">
+                                {% csrf_token %}
+                                <input hidden type="text" name="product" value="{{product.id}}">
+                                <button type="submit" class="qty-btn">+</button>
+                            </form>
+                        </div>
+                    </td>
+
+                    <td>{{product|price_total:request.session.cart|currency}}</td>
+
+                    <td>
+                        <form action="{% url 'cart' %}" method="POST">
+                            {% csrf_token %}
+                            <input hidden type="text" name="product" value="{{product.id}}">
+                            <input hidden type="checkbox" name="delete_all" checked> 
+                            <button type="submit" class="btn btn-sm btn-remove">&times; Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <th colspan="4"></th>
+                    <th>Total</th>
+                    <th>{{products|total_cart_price:request.session.cart|currency}}</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+
+        <hr>
+        <div class="text-right">
+            <a href="#" data-toggle="modal" data-target="#exampleModal" class="btn checkout-btn col-lg-3">
+                Proceed to Checkout
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="exampleModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Checkout Details</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3">
+                    <form action="/check-out" method="POST">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" name="address" class="form-control" placeholder="Enter delivery address" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" name="phone" class="form-control" placeholder="Enter phone number" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Payment Method</label>
+                            <select name="payment_method" class="form-control" required>
+                                <option value="" selected disabled>Select Payment Method</option>
+                                <option value="COD">Cash on Delivery (COD)</option>
+                                <option value="UPI">UPI / Net Banking</option>
+                            </select>
+                        </div>
+
+                        <input type="submit" class="btn submit-btn float-right col-lg-6" value="Place Order">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
